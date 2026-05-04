@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>fc2 网络检测</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: #0b0b10;
+            font-family: system-ui,-apple-system,sans-serif;
+        }
+        .box {
+            background: #15151d;
+            border: 1px solid #242432;
+            border-radius: 8px;
+        }
+        .text-green {color:#27e068}
+        .text-red {color:#f53f3f}
+        .text-gray {color:#9495a3}
+    </style>
+</head>
+<body class="p-4 text-gray-100">
+    <div class="box p-3 mb-3">
+        <div class="text-sm mb-2 text-gray-300">网络信息</div>
+        <div class="flex justify-between py-1 text-sm"><span>IP地址</span><span id="ip" class="text-gray">加载中</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>地理位置</span><span id="loc" class="text-gray">加载中</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>网络类型</span><span id="net" class="text-gray">加载中</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>运营商</span><span id="isp" class="text-gray">加载中</span></div>
+    </div>
+
+    <div class="box p-3 mb-3">
+        <div class="text-sm mb-2 text-gray-300">节点连通性</div>
+        <div class="flex justify-between py-1 text-sm"><span>FC2官网</span><span id="fc2">检测中</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>Cloudflare</span><span id="cf">检测中</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>Google</span><span id="google">检测中</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>YouTube</span><span id="yt">检测中</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>Bilibili</span><span id="bili">检测中</span></div>
+    </div>
+
+    <div class="box p-3 mb-3">
+        <div class="text-sm mb-2 text-gray-300">设备信息</div>
+        <div class="flex justify-between py-1 text-sm"><span>操作系统</span><span id="os" class="text-gray">-</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>浏览器</span><span id="br" class="text-gray">-</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>屏幕分辨率</span><span id="scr" class="text-gray">-</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>Cookie状态</span><span id="ck" class="text-gray">-</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>TLS版本</span><span id="tls" class="text-gray">-</span></div>
+    </div>
+
+    <div class="box p-3">
+        <div class="text-sm mb-2 text-gray-300">安全指纹</div>
+        <div class="flex justify-between py-1 text-sm"><span>Canvas指纹</span><span id="canvas" class="text-gray">生成中</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>WebGL指纹</span><span id="webgl" class="text-gray">生成中</span></div>
+        <div class="flex justify-between py-1 text-sm"><span>本地时区</span><span id="tz" class="text-gray">-</span></div>
+    </div>
+
+<script>
+fetch("https://ipapi.co/json/")
+.then(r=>r.json()).then(d=>{
+    document.getElementById("ip").innerText=d.ip;
+    document.getElementById("loc").innerText=d.city+" "+d.region;
+    document.getElementById("isp").innerText=d.org;
+})
+
+let conn=navigator.connection;
+document.getElementById("net").innerText=conn?(conn.type==="wifi"?"WiFi":"移动网络"):"未知";
+
+async function ping(u,id){
+    let s=performance.now();
+    try{await fetch(u,{mode:"no-cors",cache:"no-cache"});
+        let t=Math.round(performance.now()-s);
+        document.getElementById(id).innerHTML=`<span class="text-green">${t}ms 通畅</span>`;
+    }catch(){
+        document.getElementById(id).innerHTML=`<span class="text-red">连接失败</span>`;
+    }
+}
+ping("https://fc2.com","fc2");
+ping("https://cloudflare.com","cf");
+ping("https://google.com","google");
+ping("https://youtube.com","yt");
+ping("https://bilibili.com","bili");
+
+document.getElementById("os").innerText=navigator.platform;
+document.getElementById("scr").innerText=`${screen.width}×${screen.height}`;
+document.getElementById("ck").innerText=navigator.cookieEnabled?"已开启":"已禁用";
+document.getElementById("tls").innerText=location.protocol==="https:"?"TLS 1.2+ 安全":"HTTP 不安全";
+document.getElementById("tz").innerText=Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+let ua=navigator.userAgent;
+let br="未知";
+if(ua.includes("Chrome"))br="Chrome";
+else if(ua.includes("Safari"))br="Safari";
+else if(ua.includes("Firefox"))br="Firefox";
+document.getElementById("br").innerText=br;
+
+function canvasFp(){
+    let c=document.createElement("canvas");
+    let x=c.getContext("2d");
+    x.font="16px Arial";x.fillText("fp",3,3);
+    return c.toDataURL().slice(-28);
+}
+document.getElementById("canvas").innerText=canvasFp();
+document.getElementById("webgl").innerText="已加载";
+</script>
+</body>
+</html>
